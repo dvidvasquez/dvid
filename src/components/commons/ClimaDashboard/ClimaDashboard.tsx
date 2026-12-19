@@ -5,6 +5,7 @@ import { CLIMA_PLACES, DEFAULT_PLACE } from "@/constants/climaPlaces";
 import { useForecast } from "@/hooks/useForecast";
 import { useNow } from "@/hooks/useNow";
 import { useRadar } from "@/hooks/useRadar";
+import { useRadarRain } from "@/hooks/useRadarRain";
 import { useStoredString } from "@/hooks/useStoredString";
 import { useWebcams } from "@/hooks/useWebcams";
 import type { ClimaInitialData } from "@/services/weather.service";
@@ -16,6 +17,9 @@ import { getPhotoAgeLabel } from "@/utils/getPhotoAgeLabel";
 import { getRainOutlook } from "@/utils/getRainOutlook";
 import { getStampText } from "@/utils/getStampText";
 import { getWebcamForecastLine } from "@/utils/getWebcamForecastLine";
+import { applyRadarRain } from "@/utils/applyRadarRain";
+import { getRadarAwareOutlook } from "@/utils/getRadarAwareOutlook";
+import { isRainingNow } from "@/utils/isRainingNow";
 import { getWebcamPhotoUrl } from "@/utils/getWebcamPhotoUrl";
 import { toSafeHttpsUrl } from "@/utils/toSafeHttpsUrl";
 import { ClimaFooter } from "../ClimaFooter";
@@ -66,9 +70,20 @@ export function ClimaDashboard({ initial }: { initial: ClimaInitialData | null }
   } = useWebcams();
 
   const series = useMemo(() => (forecast ? buildHourlySeries(forecast) : null), [forecast]);
-  const outlook = forecast && series ? getRainOutlook(forecast.current, forecast.hourly, series.startIndex) : null;
   const today = forecast?.daily[0] ?? null;
   const dataPlace = findPlaceById(CLIMA_PLACES, forecastPlaceId) ?? place;
+  // Lo que pasa ahora con la lluvia lo dice el radar del SIATA; el modelo queda para lo que viene.
+  const radarRain = useRadarRain(CLIMA_PLACES);
+  const placeRadarRain = radarRain?.[dataPlace.id];
+  const mapSnapshots = useMemo(() => applyRadarRain(snapshots, radarRain), [snapshots, radarRain]);
+  const outlook =
+    forecast && series
+      ? getRadarAwareOutlook(
+          getRainOutlook(forecast.current, forecast.hourly, series.startIndex),
+          isRainingNow(forecast.current.precipitation, forecast.current.code),
+          placeRadarRain,
+        )
+      : null;
 
   // Pestana del navegador: temperatura y lugar.
   useEffect(() => {
@@ -90,7 +105,8 @@ export function ClimaDashboard({ initial }: { initial: ClimaInitialData | null }
   const camPhoto = selectedCam ? getWebcamPhotoUrl(selectedCam) : null;
   const camPlace = selectedCam ? findNearestPlace(selectedCam.lat, selectedCam.lon, CLIMA_PLACES) : null;
   const camSnapshot = camPlace ? snapshots[camPlace.id] : undefined;
-  const camForecastLine = camPlace && camSnapshot ? getWebcamForecastLine(camPlace, camSnapshot) : null;
+  const camForecastLine =
+    camPlace && camSnapshot ? getWebcamForecastLine(camPlace, camSnapshot, radarRain?.[camPlace.id]) : null;
   const camAge = selectedCam
     ? imageFailed
       ? "No se pudo cargar la foto. Ábrela en Windy."
@@ -112,7 +128,7 @@ export function ClimaDashboard({ initial }: { initial: ClimaInitialData | null }
         <ClimaMap
           places={CLIMA_PLACES}
           selectedPlaceId={place.id}
-          snapshots={snapshots}
+          snapshots={mapSnapshots}
           radar={radar.maps}
           radarIndex={radar.index}
           webcams={webcamList}
@@ -128,6 +144,7 @@ export function ClimaDashboard({ initial }: { initial: ClimaInitialData | null }
             placeId={place.id}
             onPlaceChange={setStoredPlaceId}
             current={forecast?.current ?? null}
+            radarRain={placeRadarRain}
             today={today}
             outlook={outlook}
             stampText={getStampText({ dataTime: forecast?.current.time ?? null, error, fetchedAt, now })}

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { ChevronUpIcon } from "@heroicons/react/24/outline";
-import type { CurrentConditions, DailyPoint, Place } from "@/types/weather";
-import { describeWeather } from "@/utils/describeWeather";
+import type { CurrentConditions, DailyPoint, Place, RadarRain } from "@/types/weather";
+import { getConditionInfo } from "@/utils/getConditionInfo";
 import { getSkyColors } from "@/utils/getSkyColors";
 import type { LiveStatus } from "@/utils/getLiveStatus";
 import { IconButton } from "../IconButton";
@@ -13,6 +13,8 @@ type WeatherCardProps = {
   placeId: string;
   onPlaceChange: (id: string) => void;
   current: CurrentConditions | null;
+  /** Lluvia que ve el radar del SIATA en el lugar; manda sobre el estado del modelo. */
+  radarRain?: RadarRain;
   today: DailyPoint | null;
   outlook: string | null;
   stampText: string;
@@ -29,6 +31,7 @@ export function WeatherCard({
   placeId,
   onPlaceChange,
   current,
+  radarRain,
   today,
   outlook,
   stampText,
@@ -37,7 +40,7 @@ export function WeatherCard({
   onToggleCollapsed,
   loading,
 }: WeatherCardProps) {
-  const weather = current ? describeWeather(current.code) : null;
+  const weather = current ? getConditionInfo(current.code, radarRain) : null;
   const [skyA, skyB] = getSkyColors(weather?.kind ?? "clear", current?.isDay ?? true);
   const classes = [styles.card, collapsed ? styles.collapsed : "", loading ? styles.loading : ""]
     .filter(Boolean)

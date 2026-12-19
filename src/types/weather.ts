@@ -85,6 +85,12 @@ export type RadarFrame = {
 /** Capa animada del mapa: radar de lluvia (SIATA) o nubes por satelite (NASA GIBS). */
 export type MapLayerKind = "radar" | "clouds";
 
+/** Intensidad de lluvia que marca el radar en un punto, segun el color de la imagen. */
+export type RadarRain = "none" | "light" | "moderate" | "heavy";
+
+/** Lluvia del radar por id de lugar; `null` mientras no hay lectura (o no se pudo leer la imagen). */
+export type RadarRainByPlace = Record<string, RadarRain> | null;
+
 /** Limites geograficos de una imagen que se pega entera sobre el mapa (grados). */
 export type RadarBounds = {
   north: number;
