@@ -19,8 +19,8 @@ type RadarBarProps = {
 };
 
 const KINDS: readonly { kind: MapLayerKind; label: string }[] = [
-  { kind: "clouds", label: "Nubes" },
   { kind: "radar", label: "Radar" },
+  { kind: "clouds", label: "Nubes" },
 ];
 
 /** Barra inferior del mapa: elegir nubes o radar, reproducir la animacion, elegir el momento y ver su hora. */
@@ -43,7 +43,7 @@ export function RadarBar({
       <button
         type="button"
         className={styles.play}
-        aria-label={playing ? "Pausar animación" : "Reproducir animación de las últimas 2 horas"}
+        aria-label={playing ? "Pausar animación" : "Reproducir animación"}
         disabled={count < 2}
         onClick={onTogglePlay}
       >

@@ -14,7 +14,6 @@ import type { Webcam } from "@/types/webcam";
 import type { Place, PlaceSnapshot, PlaceSnapshots, RadarMaps } from "@/types/weather";
 import { buildPlaceMarkerHtml } from "@/utils/buildPlaceMarkerHtml";
 import { buildCloudTileUrl } from "@/utils/buildCloudTileUrl";
-import { buildRadarTileUrl } from "@/utils/buildRadarTileUrl";
 import { buildWebcamMarkerHtml } from "@/utils/buildWebcamMarkerHtml";
 import styles from "./ClimaMap.module.scss";
 
@@ -37,7 +36,7 @@ type MapInstance = { L: LeafletNamespace; map: LeafletMap };
 
 const OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const OSM_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-const RADAR_ATTRIBUTION = 'Radar © <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>';
+const RADAR_ATTRIBUTION = 'Radar © <a href="https://siata.gov.co/" target="_blank" rel="noopener">SIATA</a>';
 const WEBCAM_ATTRIBUTION = 'Cámaras © <a href="https://www.windy.com/" target="_blank" rel="noopener">Windy.com</a>';
 const CLOUDS_ATTRIBUTION =
   'Nubes © <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">NASA GIBS</a> / GOES-East';
@@ -190,18 +189,34 @@ export function ClimaMap({
   useEffect(() => {
     if (!instance || !radar) return;
     const { L, map } = instance;
-    const clouds = radar.kind === "clouds";
-    const layers = radar.frames.map((frame, i) =>
-      L.tileLayer(clouds ? buildCloudTileUrl(radar.host, frame.path) : buildRadarTileUrl(radar.host, frame.path), {
-        opacity: 0,
-        // GIBS publica la banda 13 hasta zoom 6 (2 km por pixel); RainViewer gratis hasta 7.
-        maxNativeZoom: clouds ? 6 : 7,
-        maxZoom: 18,
-        zIndex: 5 + i,
-        tileSize: 256,
-        ...(clouds ? { pane: "clouds" } : {}),
-      }).addTo(map),
-    );
+    const { bounds } = radar;
+    const layers: LeafletTileLayer[] = [];
+    if (radar.kind === "radar" && bounds) {
+      // El radar del SIATA es una imagen por cuadro que cubre todo el Valle de Aburra y alrededores.
+      const area = L.latLngBounds([
+        [bounds.south, bounds.west],
+        [bounds.north, bounds.east],
+      ]);
+      radar.frames.forEach((frame, i) => {
+        layers.push(
+          L.imageOverlay(frame.path, area, { opacity: 0, zIndex: 5 + i, interactive: false }).addTo(map),
+        );
+      });
+    } else if (radar.kind === "clouds") {
+      radar.frames.forEach((frame, i) => {
+        layers.push(
+          L.tileLayer(buildCloudTileUrl(radar.host, frame.path), {
+            opacity: 0,
+            // GIBS publica la banda 13 hasta zoom 6 (2 km por pixel).
+            maxNativeZoom: 6,
+            maxZoom: 18,
+            zIndex: 5 + i,
+            tileSize: 256,
+            pane: "clouds",
+          }).addTo(map),
+        );
+      });
+    }
     radarLayers.current = layers;
     return () => {
       layers.forEach((layer) => map.removeLayer(layer));

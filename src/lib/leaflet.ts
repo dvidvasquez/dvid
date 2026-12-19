@@ -46,6 +46,8 @@ export type LeafletNamespace = {
   map(element: HTMLElement, options: object): LeafletMap;
   control: { zoom(options: object): { addTo(map: LeafletMap): unknown } };
   tileLayer(template: string, options: object): LeafletTileLayer;
+  /** Imagen completa pegada a unos limites; comparte `addTo`/`setOpacity` con las capas de mosaicos. */
+  imageOverlay(url: string, bounds: unknown, options: object): LeafletTileLayer;
   marker(center: LatLng, options: object): LeafletMarker;
   divIcon(options: object): LeafletIcon;
   layerGroup(): LeafletLayerGroup;

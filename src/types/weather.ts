@@ -76,18 +76,29 @@ export type RainMode = "prob" | "mm";
 export type RadarFrame = {
   /** Segundos desde epoch. */
   time: number;
-  /** Ruta hash que entrega la API (nunca se arma a mano). */
+  /** Radar: URL de la imagen del SIATA. Nubes: ruta de capa y hora de NASA GIBS. */
   path: string;
   /** `true` si es pronostico y no una imagen real. */
   forecast: boolean;
 };
 
-/** Capa animada del mapa: radar de lluvia (RainViewer) o nubes por satelite (NASA GIBS). */
+/** Capa animada del mapa: radar de lluvia (SIATA) o nubes por satelite (NASA GIBS). */
 export type MapLayerKind = "radar" | "clouds";
+
+/** Limites geograficos de una imagen que se pega entera sobre el mapa (grados). */
+export type RadarBounds = {
+  north: number;
+  south: number;
+  east: number;
+  west: number;
+};
 
 export type RadarMaps = {
   kind: MapLayerKind;
+  /** Base de los mosaicos (nubes); vacio cuando cada cuadro es una imagen completa (radar). */
   host: string;
+  /** Solo para el radar: zona que cubre cada imagen. */
+  bounds: RadarBounds | null;
   frames: RadarFrame[];
 };
 

@@ -23,5 +23,5 @@ export function buildCloudMaps(now: number): RadarMaps {
     const iso = new Date(time).toISOString().replace(/\.\d{3}Z$/, "Z");
     frames.push({ time: time / 1000, path: `/${GIBS_CLOUD_LAYER}/default/${iso}`, forecast: false });
   }
-  return { kind: "clouds", host: GIBS_HOST, frames };
+  return { kind: "clouds", host: GIBS_HOST, bounds: null, frames };
 }

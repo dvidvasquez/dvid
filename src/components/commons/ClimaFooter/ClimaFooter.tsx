@@ -7,17 +7,21 @@ export function ClimaFooter() {
     <footer className={styles.footer}>
       <p>
         Las burbujas del mapa muestran la temperatura de cada zona; las de borde azul tienen lluvia ahora. Toca una para
-        ver su detalle. El radar viene de RainViewer, que tiene cobertura parcial en Colombia. Para el radar oficial y
-        las estaciones, abre el geoportal de SIATA (enlace al final).
+        ver su detalle. El radar muestra la lluvia de los últimos minutos: azul es lluvia débil y rojo, lluvia fuerte. La
+        capa de nubes es la imagen infrarroja del satélite GOES-East.
       </p>
       <p>
         Datos del modelo meteorológico de{" "}
         <a className={styles.link} href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
           Open-Meteo
         </a>{" "}
-        para cada zona, no de estaciones en tierra. Radar de{" "}
-        <a className={styles.link} href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">
-          RainViewer
+        para cada zona, no de estaciones en tierra. Radar meteorológico del{" "}
+        <a className={styles.link} href="https://siata.gov.co/" target="_blank" rel="noopener noreferrer">
+          SIATA
+        </a>
+        . Nubes de{" "}
+        <a className={styles.link} href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener noreferrer">
+          NASA GIBS
         </a>
         . Mapa base de © OpenStreetMap. El botón de la cámara muestra webcams públicas de{" "}
         <a className={styles.link} href="https://www.windy.com/" target="_blank" rel="noopener noreferrer">

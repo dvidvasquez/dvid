@@ -6,7 +6,8 @@ import type { MapLayerKind, RadarMaps } from "@/types/weather";
 import { buildCloudMaps } from "@/utils/buildCloudMaps";
 import { getLatestPastIndex } from "@/utils/getLatestPastIndex";
 
-const RADAR_TTL_MS = 9 * 60_000;
+/** El SIATA publica un cuadro nuevo cada ~5 minutos. */
+const RADAR_TTL_MS = 5 * 60_000;
 const CHECK_MS = 60_000;
 const FRAME_MS = 650;
 const LAST_FRAME_MS = 1500;
@@ -14,12 +15,11 @@ const LAST_FRAME_MS = 1500;
 export type RadarStatus = "loading" | "ready" | "error";
 
 /**
- * Cuadros de la capa animada (radar de lluvia o nubes), cuadro mostrado y reproduccion.
- * Se vuelve a pedir cuando tienen mas de 9 minutos. Abre en nubes: RainViewer no tiene
- * radar sobre el Valle de Aburra, asi que el satelite es lo que muestra la lluvia aqui.
+ * Cuadros de la capa animada (radar de lluvia del SIATA o nubes por satelite), cuadro
+ * mostrado y reproduccion. Se vuelve a pedir cuando tienen mas de 5 minutos.
  */
 export function useRadar() {
-  const [kind, setKind] = useState<MapLayerKind>("clouds");
+  const [kind, setKind] = useState<MapLayerKind>("radar");
   const [maps, setMaps] = useState<RadarMaps | null>(null);
   const [status, setStatus] = useState<RadarStatus>("loading");
   const [index, setIndex] = useState(0);
