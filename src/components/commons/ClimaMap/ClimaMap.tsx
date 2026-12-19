@@ -13,6 +13,7 @@ import {
 import type { Webcam } from "@/types/webcam";
 import type { Place, PlaceSnapshot, PlaceSnapshots, RadarMaps } from "@/types/weather";
 import { buildPlaceMarkerHtml } from "@/utils/buildPlaceMarkerHtml";
+import { buildCloudTileUrl } from "@/utils/buildCloudTileUrl";
 import { buildRadarTileUrl } from "@/utils/buildRadarTileUrl";
 import { buildWebcamMarkerHtml } from "@/utils/buildWebcamMarkerHtml";
 import styles from "./ClimaMap.module.scss";
@@ -38,7 +39,10 @@ const OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const OSM_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const RADAR_ATTRIBUTION = 'Radar © <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>';
 const WEBCAM_ATTRIBUTION = 'Cámaras © <a href="https://www.windy.com/" target="_blank" rel="noopener">Windy.com</a>';
+const CLOUDS_ATTRIBUTION =
+  'Nubes © <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">NASA GIBS</a> / GOES-East';
 const RADAR_OPACITY = 0.75;
+const CLOUDS_OPACITY = 0.9;
 /** Alto aproximado de la tarjeta de camara + barra del radar + barra de navegacion. */
 const WEBCAM_PAN_BOTTOM_PX = 330;
 
@@ -109,8 +113,13 @@ export function ClimaMap({
         map.createPane("basemap");
         const pane = map.getPane("basemap");
         if (pane) pane.style.zIndex = "150";
+        // Las nubes van en otro panel encima del mapa base para mezclarse con el (ver el SCSS).
+        map.createPane("clouds");
+        const cloudsPane = map.getPane("clouds");
+        if (cloudsPane) cloudsPane.style.zIndex = "160";
         L.tileLayer(OSM_TILES, { attribution: OSM_ATTRIBUTION, maxZoom: 19, pane: "basemap" }).addTo(map);
         map.attributionControl.addAttribution(RADAR_ATTRIBUTION);
+        map.attributionControl.addAttribution(CLOUDS_ATTRIBUTION);
 
         const { places: all, selectedPlaceId: selectedId } = latest.current;
         const selected = all.find((place) => place.id === selectedId) ?? all[0];
@@ -177,17 +186,20 @@ export function ClimaMap({
     if (place) instance.map.panTo([place.lat, place.lon]);
   }, [instance, places, selectedPlaceId]);
 
-  // Capas del radar: una por cuadro, todas invisibles menos la que se muestra.
+  // Capas del radar o de nubes: una por cuadro, todas invisibles menos la que se muestra.
   useEffect(() => {
     if (!instance || !radar) return;
     const { L, map } = instance;
+    const clouds = radar.kind === "clouds";
     const layers = radar.frames.map((frame, i) =>
-      L.tileLayer(buildRadarTileUrl(radar.host, frame.path), {
+      L.tileLayer(clouds ? buildCloudTileUrl(radar.host, frame.path) : buildRadarTileUrl(radar.host, frame.path), {
         opacity: 0,
-        maxNativeZoom: 7,
+        // GIBS publica la banda 13 hasta zoom 6 (2 km por pixel); RainViewer gratis hasta 7.
+        maxNativeZoom: clouds ? 6 : 7,
         maxZoom: 18,
         zIndex: 5 + i,
         tileSize: 256,
+        ...(clouds ? { pane: "clouds" } : {}),
       }).addTo(map),
     );
     radarLayers.current = layers;
@@ -198,7 +210,8 @@ export function ClimaMap({
   }, [instance, radar]);
 
   useEffect(() => {
-    radarLayers.current.forEach((layer, i) => layer.setOpacity(i === radarIndex ? RADAR_OPACITY : 0));
+    const opacity = radar?.kind === "clouds" ? CLOUDS_OPACITY : RADAR_OPACITY;
+    radarLayers.current.forEach((layer, i) => layer.setOpacity(i === radarIndex ? opacity : 0));
   }, [instance, radar, radarIndex]);
 
   // Camaras publicas.

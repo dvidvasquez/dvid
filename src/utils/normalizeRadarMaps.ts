@@ -41,6 +41,7 @@ export function normalizeRadarMaps(input: unknown): RadarMaps | null {
   if (!raw) return null;
   const radar = asRecord(raw.radar);
   return {
+    kind: "radar",
     host: toHost(raw.host),
     frames: [...toFrames(radar?.past, false), ...toFrames(radar?.nowcast, true)],
   };

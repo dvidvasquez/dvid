@@ -12,6 +12,15 @@
     filter: invert(1) hue-rotate(180deg) grayscale(0.5) brightness(0.9) contrast(0.95);
   }
 
+  /*
+   * Nubes (infrarrojo de GOES en grises): se oscurece el suelo despejado hasta casi negro y se
+   * suma con "screen", asi solo las nubes aclaran el mapa oscuro y las de tormenta quedan mas blancas.
+   */
+  & :global(.leaflet-clouds-pane) {
+    filter: brightness(0.7) contrast(2.2);
+    mix-blend-mode: screen;
+  }
+
   /* Los botones de zoom quedan debajo de los botones flotantes */
   & :global(.leaflet-top.leaflet-right) {
     margin-top: 152px;

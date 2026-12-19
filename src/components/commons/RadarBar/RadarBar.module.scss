@@ -47,6 +47,30 @@
   accent-color: var(--data-rain);
 }
 
+.kinds {
+  flex: none;
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.kind {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    background: var(--text-primary);
+    color: var(--surface-base);
+  }
+}
+
 .time {
   flex: 1 1 100%;
   margin: 0;

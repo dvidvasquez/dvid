@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getRadarMaps } from "@/services/radar.service";
-import type { RadarMaps } from "@/types/weather";
+import type { MapLayerKind, RadarMaps } from "@/types/weather";
+import { buildCloudMaps } from "@/utils/buildCloudMaps";
 import { getLatestPastIndex } from "@/utils/getLatestPastIndex";
 
 const RADAR_TTL_MS = 9 * 60_000;
@@ -12,25 +13,34 @@ const LAST_FRAME_MS = 1500;
 
 export type RadarStatus = "loading" | "ready" | "error";
 
-/** Cuadros del radar, cuadro mostrado y reproduccion. Se vuelve a pedir cuando tienen mas de 9 minutos. */
+/**
+ * Cuadros de la capa animada (radar de lluvia o nubes), cuadro mostrado y reproduccion.
+ * Se vuelve a pedir cuando tienen mas de 9 minutos. Abre en nubes: RainViewer no tiene
+ * radar sobre el Valle de Aburra, asi que el satelite es lo que muestra la lluvia aqui.
+ */
 export function useRadar() {
+  const [kind, setKind] = useState<MapLayerKind>("clouds");
   const [maps, setMaps] = useState<RadarMaps | null>(null);
   const [status, setStatus] = useState<RadarStatus>("loading");
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const loadedAtRef = useRef(0);
+  const tokenRef = useRef(0);
 
   const load = useCallback(async () => {
+    const token = ++tokenRef.current;
     try {
-      const next = await getRadarMaps();
+      const next = kind === "clouds" ? buildCloudMaps(Date.now()) : await getRadarMaps();
+      if (token !== tokenRef.current) return; // llego tarde: ya se cambio de capa o se volvio a pedir
       loadedAtRef.current = Date.now();
       setMaps(next);
       setIndex(getLatestPastIndex(next.frames));
       setStatus("ready");
     } catch {
+      if (token !== tokenRef.current) return;
       setStatus("error");
     }
-  }, []);
+  }, [kind]);
 
   useEffect(() => {
     const first = setTimeout(() => {
@@ -63,6 +73,12 @@ export function useRadar() {
   const reload = useCallback(() => {
     void load();
   }, [load]);
+  const changeKind = useCallback((next: MapLayerKind) => {
+    setPlaying(false);
+    setMaps(null);
+    setStatus("loading");
+    setKind(next);
+  }, []);
 
-  return { maps, status, index, playing: isPlaying, togglePlay, seek, reload };
+  return { kind, changeKind, maps, status, index, playing: isPlaying, togglePlay, seek, reload };
 }

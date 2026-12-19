@@ -167,6 +167,8 @@ export function ClimaDashboard({ initial }: { initial: ClimaInitialData | null }
             index={radar.index}
             playing={radar.playing}
             now={now}
+            kind={radar.kind}
+            onKindChange={radar.changeKind}
             onTogglePlay={radar.togglePlay}
             onSeek={radar.seek}
             shifted={sheetOpen}

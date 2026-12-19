@@ -17,3 +17,11 @@ test("un cuadro de hace un minuto o menos dice ahora", () => {
 test("un cuadro de pronostico lo indica", () => {
   assert.equal(getRadarFrameLabel({ time: t + 1800, path: "/p", forecast: true }, t * 1000), `Radar de las 3${S}p.${S}m. (pronóstico)`);
 });
+
+test("un cuadro de nubes dice Nubes", () => {
+  const now = (t + 10 * 60) * 1000;
+  assert.equal(
+    getRadarFrameLabel({ time: t, path: "/p", forecast: false }, now, "clouds"),
+    `Nubes de las 2:30${S}p.${S}m. (hace 10${S}min)`,
+  );
+});

@@ -82,7 +82,11 @@ export type RadarFrame = {
   forecast: boolean;
 };
 
+/** Capa animada del mapa: radar de lluvia (RainViewer) o nubes por satelite (NASA GIBS). */
+export type MapLayerKind = "radar" | "clouds";
+
 export type RadarMaps = {
+  kind: MapLayerKind;
   host: string;
   frames: RadarFrame[];
 };
